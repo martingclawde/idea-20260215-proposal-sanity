@@ -1,25 +1,558 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Template Web MVP</title>
+  <title>Proposal Sanity — deja de perder 2h por propuesta</title>
+  <meta name="description" content="Tracker simple para freelancers: proposals, tiempo invertido, win-rate y una plantilla rápida para escribir propuestas sin arrancar de cero." />
   <style>
-    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:#0b0b0c;color:#e7e7ea}
-    .wrap{max-width:900px;margin:0 auto;padding:28px}
-    .card{background:#101012;border:1px solid #25252a;border-radius:14px;padding:18px}
-    a{color:#7aa2f7}
-    code{background:#141418;padding:2px 6px;border-radius:6px}
+    :root{
+      --bg:#0b0b0c; --panel:#101012; --panel2:#0f0f12; --border:#25252a;
+      --text:#e7e7ea; --muted:#a9a9b3; --link:#7aa2f7; --good:#45d483; --bad:#ff5b6a; --warn:#f7c46b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;background:var(--bg);color:var(--text)}
+    a{color:var(--link)}
+    .wrap{max-width:1050px;margin:0 auto;padding:26px}
+    .top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+    h1{margin:0;font-size:28px;letter-spacing:-0.02em}
+    .subtitle{margin:8px 0 0;color:var(--muted);max-width:70ch}
+    .grid{display:grid;grid-template-columns:1.15fr 0.85fr;gap:14px;margin-top:16px}
+    @media (max-width: 920px){.grid{grid-template-columns:1fr}}
+
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+    .card h2{margin:0 0 10px;font-size:16px;color:#f1f1f5}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 720px){.row{grid-template-columns:1fr}}
+
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    input, textarea, select{
+      width:100%;padding:10px 10px;border-radius:10px;border:1px solid var(--border);
+      background:var(--panel2);color:var(--text);outline:none
+    }
+    textarea{min-height:96px;resize:vertical}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{
+      border:1px solid var(--border);background:#151518;color:var(--text);
+      padding:9px 12px;border-radius:11px;cursor:pointer
+    }
+    button.primary{background:#1a2b55;border-color:#2a3a66}
+    button.danger{background:#3a1216;border-color:#5b1d25}
+    button:disabled{opacity:.5;cursor:not-allowed}
+
+    .kpis{display:grid;grid-template-columns:repeat(4, 1fr);gap:10px}
+    @media (max-width: 720px){.kpis{grid-template-columns:repeat(2,1fr)}}
+    .kpi{border:1px solid var(--border);border-radius:12px;padding:10px;background:#0f0f12}
+    .kpi .v{font-size:20px;font-weight:650;margin-top:4px}
+    .tag{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--border);font-size:12px;color:var(--muted)}
+    .tag.good{color:var(--good);border-color:rgba(69,212,131,.35)}
+    .tag.bad{color:var(--bad);border-color:rgba(255,91,106,.35)}
+    .tag.warn{color:var(--warn);border-color:rgba(247,196,107,.35)}
+
+    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:12px;border:1px solid var(--border)}
+    th,td{padding:10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:top}
+    th{color:var(--muted);text-align:left;background:#0f0f12;font-weight:600}
+    tr:last-child td{border-bottom:none}
+    .mono{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace}
+    .small{font-size:12px;color:var(--muted)}
+    .footer{margin-top:14px;color:var(--muted);font-size:12px}
+    .split{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .pill{padding:7px 10px;border:1px solid var(--border);border-radius:999px;background:#0f0f12}
+    .pill strong{font-weight:650}
   </style>
 </head>
 <body>
   <div class="wrap">
-    <h1>Web MVP Template</h1>
-    <p>This repo is a minimal static site + GitHub Pages Actions workflow.</p>
-    <div class="card">
-      <p>Edit <code>index.html</code> and push to <code>main</code>. Pages will redeploy automatically.</p>
-      <p>Next: replace this with your MVP UI (forms, results, etc.).</p>
+    <div class="top">
+      <div>
+        <h1>Proposal Sanity</h1>
+        <p class="subtitle">Mini-MVP para freelancers que están <em>quemados</em> por escribir propuestas eternas: trackeá tiempo + win-rate, guardá snippets y generá un primer borrador sin arrancar de cero. Todo local (LocalStorage), sin login.</p>
+      </div>
+      <div class="split">
+        <span class="pill"><strong id="today">2026-02-15</strong> · build</span>
+        <button class="primary" id="btnExport">Exportar JSON</button>
+        <button class="danger" id="btnReset">Reset</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1) Registrar una propuesta</h2>
+        <div class="row">
+          <div>
+            <label>Título / rol</label>
+            <input id="fTitle" placeholder="Ej: Unity dev para hypercasual" />
+          </div>
+          <div>
+            <label>Cliente / plataforma</label>
+            <input id="fClient" placeholder="Ej: Upwork / ACME" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Valor estimado (USD) <span class="small">(opcional)</span></label>
+            <input id="fValue" type="number" min="0" step="1" placeholder="500" />
+          </div>
+          <div>
+            <label>Horas invertidas</label>
+            <input id="fHours" type="number" min="0" step="0.25" placeholder="1.5" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Resultado</label>
+            <select id="fOutcome">
+              <option value="pending">Pendiente</option>
+              <option value="won">Ganada</option>
+              <option value="lost">Perdida</option>
+            </select>
+          </div>
+          <div>
+            <label>Notas <span class="small">(por qué sí / por qué no)</span></label>
+            <input id="fNotes" placeholder="Ej: pedían llamada, el budget era humo" />
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="primary" id="btnAdd">Guardar</button>
+          <button id="btnStart">▶ Iniciar timer</button>
+          <button id="btnStop" disabled>■ Parar (sumar)</button>
+          <span class="pill"><span class="small">timer</span> <span class="mono" id="timer">00:00:00</span></span>
+        </div>
+
+        <div style="margin-top:14px">
+          <h2>2) Borrador rápido (sin IA)</h2>
+          <p class="small">Pegá el job post / email del cliente y te arma un esqueleto. (Sí, es “dumb”. La gracia es validar si esto te ahorra tiempo.)</p>
+          <label>Texto del job post</label>
+          <textarea id="jobText" placeholder="Pegá acá el post..." spellcheck="false"></textarea>
+          <div class="row">
+            <div>
+              <label>Tu enfoque</label>
+              <select id="tone">
+                <option value="direct">Directo / corto</option>
+                <option value="friendly">Amigable</option>
+                <option value="formal">Formal</option>
+              </select>
+            </div>
+            <div>
+              <label>Tiempo objetivo</label>
+              <select id="timebox">
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">60 min</option>
+              </select>
+            </div>
+          </div>
+          <div class="btns">
+            <button class="primary" id="btnGenerate">Generar borrador</button>
+            <button id="btnCopyDraft" disabled>Copiar</button>
+          </div>
+          <label>Borrador</label>
+          <textarea id="draft" spellcheck="false" placeholder="Acá aparece el borrador..." readonly></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Resumen</h2>
+        <div class="kpis" style="margin-bottom:12px">
+          <div class="kpi">
+            <div class="small">Propuestas</div>
+            <div class="v" id="kTotal">0</div>
+          </div>
+          <div class="kpi">
+            <div class="small">Win-rate</div>
+            <div class="v" id="kWin">0%</div>
+          </div>
+          <div class="kpi">
+            <div class="small">Horas / propuesta</div>
+            <div class="v" id="kAvg">0.00</div>
+          </div>
+          <div class="kpi">
+            <div class="small">$ / hora (est.)</div>
+            <div class="v" id="kValuePerHour">—</div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:12px;background:#0f0f12">
+          <div class="split" style="justify-content:space-between">
+            <div>
+              <div class="small">Feedback / validación</div>
+              <div style="margin-top:4px">¿Esto te ahorra tiempo real?</div>
+            </div>
+            <div class="btns" style="margin:0">
+              <button id="btnMail">Mandar feedback</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:6px">Abre un mail prearmado. Si querés que capture emails posta, el próximo paso es un backend mínimo.</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h2>Historial</h2>
+          <div class="small" style="margin:0 0 8px">Tip: usá “Pendiente” hasta que te contesten. Después actualizá.</div>
+          <div style="overflow:auto">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Título</th>
+                  <th>Cliente</th>
+                  <th>Horas</th>
+                  <th>Valor</th>
+                  <th>Resultado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="footer">
+          <span class="tag warn">MVP</span>
+          <span class="small">Datos guardados en tu navegador (LocalStorage). No hay nube. Si limpias cache, chau.</span>
+        </div>
+      </div>
     </div>
   </div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+
+  const STORAGE_KEY = 'proposal_sanity_v1';
+
+  const state = {
+    items: [],
+    timer: { running:false, startedAt: null, elapsedMs: 0, tickHandle: null }
+  };
+
+  function nowISODate(){
+    const d = new Date();
+    return d.toISOString().slice(0,10);
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      const parsed = JSON.parse(raw);
+      if(Array.isArray(parsed.items)) state.items = parsed.items;
+    }catch(e){
+      // ignore
+    }
+  }
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: state.items }));
+  }
+
+  function fmt2(n){ return String(n).padStart(2,'0'); }
+  function fmtHMS(ms){
+    const s = Math.floor(ms/1000);
+    const hh = Math.floor(s/3600);
+    const mm = Math.floor((s%3600)/60);
+    const ss = s%60;
+    return `${fmt2(hh)}:${fmt2(mm)}:${fmt2(ss)}`;
+  }
+
+  function outcomeTag(outcome){
+    if(outcome === 'won') return '<span class="tag good">Ganada</span>';
+    if(outcome === 'lost') return '<span class="tag bad">Perdida</span>';
+    return '<span class="tag">Pendiente</span>';
+  }
+
+  function recalc(){
+    const items = state.items;
+    const total = items.length;
+    const won = items.filter(x => x.outcome === 'won').length;
+    const decided = items.filter(x => x.outcome !== 'pending').length;
+    const sumHours = items.reduce((a,x)=>a + (Number(x.hours)||0), 0);
+    const sumValue = items.reduce((a,x)=>a + (Number(x.value)||0), 0);
+
+    $('kTotal').textContent = total;
+    $('kWin').textContent = decided ? `${Math.round((won/decided)*100)}%` : '0%';
+    $('kAvg').textContent = total ? (sumHours/total).toFixed(2) : '0.00';
+
+    const vph = sumHours > 0 && sumValue > 0 ? (sumValue/sumHours) : null;
+    $('kValuePerHour').textContent = vph ? `$${vph.toFixed(0)}` : '—';
+  }
+
+  function render(){
+    const rows = state.items
+      .slice()
+      .sort((a,b)=> (b.createdAt||'').localeCompare(a.createdAt||''))
+      .map(item => {
+        const date = (item.createdAt||'').slice(0,10);
+        const hours = Number(item.hours||0).toFixed(2);
+        const value = item.value ? `$${Number(item.value).toFixed(0)}` : '—';
+        return `
+          <tr>
+            <td class="mono">${date}</td>
+            <td>${escapeHtml(item.title||'')}</td>
+            <td>${escapeHtml(item.client||'')}</td>
+            <td class="mono">${hours}</td>
+            <td class="mono">${value}</td>
+            <td>${outcomeTag(item.outcome)}</td>
+            <td style="white-space:nowrap">
+              <button data-action="cycle" data-id="${item.id}">↻</button>
+              <button data-action="del" data-id="${item.id}">✕</button>
+            </td>
+          </tr>`;
+      })
+      .join('');
+
+    $('rows').innerHTML = rows || `<tr><td colspan="7" class="small">Todavía no hay nada. Agregá tu primera propuesta arriba.</td></tr>`;
+    recalc();
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'",'&#039;');
+  }
+
+  function addItem(){
+    const title = $('fTitle').value.trim();
+    const client = $('fClient').value.trim();
+    const value = $('fValue').value ? Number($('fValue').value) : 0;
+    const hours = $('fHours').value ? Number($('fHours').value) : 0;
+    const outcome = $('fOutcome').value;
+    const notes = $('fNotes').value.trim();
+
+    if(!title && !client){
+      alert('Poné al menos un título o cliente.');
+      return;
+    }
+    if(hours < 0){
+      alert('Horas no puede ser negativo.');
+      return;
+    }
+
+    state.items.push({
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      title, client, value, hours, outcome, notes
+    });
+
+    save();
+    render();
+
+    $('fTitle').value = '';
+    $('fClient').value = '';
+    $('fValue').value = '';
+    $('fHours').value = '';
+    $('fOutcome').value = 'pending';
+    $('fNotes').value = '';
+  }
+
+  function cycleOutcome(id){
+    const item = state.items.find(x => x.id === id);
+    if(!item) return;
+    const order = ['pending','won','lost'];
+    const idx = order.indexOf(item.outcome);
+    item.outcome = order[(idx + 1) % order.length];
+    save();
+    render();
+  }
+
+  function delItem(id){
+    const item = state.items.find(x => x.id === id);
+    if(!item) return;
+    if(!confirm('Borrar esta fila?')) return;
+    state.items = state.items.filter(x => x.id !== id);
+    save();
+    render();
+  }
+
+  // Timer
+  function timerStart(){
+    if(state.timer.running) return;
+    state.timer.running = true;
+    state.timer.startedAt = Date.now();
+    $('btnStart').disabled = true;
+    $('btnStop').disabled = false;
+
+    state.timer.tickHandle = setInterval(() => {
+      const delta = Date.now() - state.timer.startedAt;
+      $('timer').textContent = fmtHMS(state.timer.elapsedMs + delta);
+    }, 250);
+  }
+
+  function timerStopAndAdd(){
+    if(!state.timer.running) return;
+    const delta = Date.now() - state.timer.startedAt;
+    state.timer.elapsedMs += delta;
+    state.timer.running = false;
+    clearInterval(state.timer.tickHandle);
+    state.timer.tickHandle = null;
+
+    $('timer').textContent = fmtHMS(state.timer.elapsedMs);
+    $('btnStart').disabled = false;
+    $('btnStop').disabled = true;
+
+    const hours = state.timer.elapsedMs / (1000*60*60);
+    const prev = Number($('fHours').value || 0);
+    $('fHours').value = (prev + hours).toFixed(2);
+
+    state.timer.elapsedMs = 0;
+    $('timer').textContent = '00:00:00';
+  }
+
+  // Draft generator (heuristics)
+  function extractSignals(text){
+    const t = text.toLowerCase();
+    const signals = {
+      needsCall: /(call|zoom|meet|meeting|hop on)/.test(t),
+      urgent: /(asap|urgent|today|tomorrow|this week|rush)/.test(t),
+      budget: /(\$\s?\d+|budget|rate|hourly|fixed)/.test(t),
+      stack: [],
+      deliverables: []
+    };
+
+    const stacks = ['unity','react','node','typescript','python','aws','firebase','supabase','stripe','shopify','wordpress','seo','figma'];
+    for(const s of stacks){
+      if(t.includes(s)) signals.stack.push(s);
+    }
+
+    const deliverWords = ['mvp','prototype','landing','api','dashboard','automation','scrape','integration','migration','bug','fix','refactor'];
+    for(const w of deliverWords){
+      if(t.includes(w)) signals.deliverables.push(w);
+    }
+
+    return signals;
+  }
+
+  function generateDraft(){
+    const raw = $('jobText').value.trim();
+    if(!raw){
+      alert('Pegá el job post primero.');
+      return;
+    }
+
+    const tone = $('tone').value;
+    const timebox = $('timebox').value;
+    const s = extractSignals(raw);
+
+    const opener = (tone === 'formal')
+      ? 'Hola,\n\nGracias por compartir el detalle. Te propongo un plan claro y corto para resolverlo sin vueltas.'
+      : (tone === 'friendly')
+        ? 'Hola!\n\nLeí tu post y creo que puedo ayudarte a destrabar esto rápido.'
+        : 'Hola — leí tu post. Voy al grano.';
+
+    const stackLine = s.stack.length
+      ? `\n\nStack/tecnologías que mencionás: ${s.stack.join(', ')}. Si hay restricciones (hosting, auth, datos), decime y lo ajusto.`
+      : '';
+
+    const deliverLine = s.deliverables.length
+      ? `\n\nLo que entiendo que necesitás (palabras clave): ${[...new Set(s.deliverables)].slice(0,6).join(', ')}.`
+      : '';
+
+    const questions = [
+      '¿Cuál es el outcome exacto que define “listo” para vos?',
+      '¿Quién aprueba/usa el resultado (y cada cuánto)?',
+      '¿Tenés ejemplos (links / screenshots / docs) de cómo lo hacen hoy?',
+      '¿Hay deadline real o es “cuanto antes mejor”?' 
+    ];
+
+    const plan = [
+      `1) 15 min para alinear scope (async o call).`,
+      `2) ${timebox} de armado del primer borrador/plan + checklist de edge-cases.`,
+      `3) Iteración rápida + entrega (con criterios de aceptación).`
+    ];
+
+    const callBit = s.needsCall
+      ? '\n\nVi que mencionás llamadas: ok, pero prefiero una única llamada corta y el resto async (evita “45 minutos terapia”).'
+      : '';
+
+    const budgetBit = s.budget
+      ? '\n\nSobre presupuesto/rate: si ya tenés un rango, lo ajusto a ese marco. Si no, te paso 2 opciones (rápido vs. completo) para que elijas.'
+      : '';
+
+    const urgencyBit = s.urgent
+      ? '\n\nSi es urgente: hoy puedo confirmar disponibilidad y priorizar un primer entregable en 24–48h.'
+      : '';
+
+    const draft = [
+      opener,
+      deliverLine,
+      stackLine,
+      '\n\nPropuesta de approach:',
+      plan.map(x => `- ${x}`).join('\n'),
+      callBit,
+      budgetBit,
+      urgencyBit,
+      '\n\nPreguntas puntuales (para no adivinar):',
+      questions.map(q => `- ${q}`).join('\n'),
+      '\n\nSi te cierra, respondeme con 2–3 bullets y te devuelvo el plan final + próximo paso.',
+      '\n\n—'
+    ].join('');
+
+    $('draft').value = draft.replace(/\n{3,}/g,'\n\n').trim() + '\n';
+    $('btnCopyDraft').disabled = false;
+  }
+
+  async function copyDraft(){
+    const text = $('draft').value;
+    if(!text) return;
+    await navigator.clipboard.writeText(text);
+    $('btnCopyDraft').textContent = 'Copiado';
+    setTimeout(() => $('btnCopyDraft').textContent = 'Copiar', 900);
+  }
+
+  function exportJSON(){
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), items: state.items }, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `proposal-sanity-${nowISODate()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetAll(){
+    if(!confirm('Reset TOTAL? (borra LocalStorage)')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state.items = [];
+    render();
+  }
+
+  function mailFeedback(){
+    const subject = encodeURIComponent('Proposal Sanity — feedback');
+    const body = encodeURIComponent(
+`Qué me gustó:\n- \n\nQué falta / qué cambiaría:\n- \n\nMe ahorró tiempo? (sí/no + cuánto):\n- \n\nContexto (tipo de laburo, plataforma):\n- \n\n`);
+    window.location.href = `mailto:martin.gonzalez+proposal-sanity@pm.me?subject=${subject}&body=${body}`;
+  }
+
+  // events
+  $('btnAdd').addEventListener('click', addItem);
+  $('btnGenerate').addEventListener('click', generateDraft);
+  $('btnCopyDraft').addEventListener('click', copyDraft);
+  $('btnExport').addEventListener('click', exportJSON);
+  $('btnReset').addEventListener('click', resetAll);
+  $('btnMail').addEventListener('click', mailFeedback);
+
+  $('btnStart').addEventListener('click', timerStart);
+  $('btnStop').addEventListener('click', timerStopAndAdd);
+
+  $('rows').addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    const action = btn.getAttribute('data-action');
+    const id = btn.getAttribute('data-id');
+    if(action === 'cycle') cycleOutcome(id);
+    if(action === 'del') delItem(id);
+  });
+
+  // init
+  $('today').textContent = nowISODate();
+  load();
+  render();
+})();
+</script>
 </body>
 </html>
